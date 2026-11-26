@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="モモタロウ">
+<title>モモタロウ・ノー・マーシー</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --ink:#0e0e0e; --paper:#f1ede4; --gray:#8a857c; --red:#c81e28;
+  --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:var(--ink);color:var(--paper);font-family:var(--mincho);overflow:hidden}
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 30%,#f1ede4 0%,#d9d3c6 55%,#9c968b 100%);color:var(--ink)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px)}
+.screen.on{display:flex}
+button{font-family:var(--mincho);font-weight:900;border:none;cursor:pointer}
+.btn{background:var(--ink);color:var(--paper);font-size:20px;padding:14px 18px;border-radius:4px;letter-spacing:.15em;
+  box-shadow:3px 3px 0 var(--red);transition:transform .08s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--red)}
+.btn.red{background:var(--red);box-shadow:3px 3px 0 var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+.btn:disabled{opacity:.35}
+
+/* タイトル */
+#title{justify-content:space-between;align-items:center;text-align:center;
+  background:linear-gradient(180deg,rgba(14,14,14,.15),rgba(14,14,14,.85)),url(title.jpg) center 30%/cover;color:var(--paper)}
+#title .logo{margin-top:6vh;font-size:clamp(34px,10vw,48px);font-weight:900;line-height:1.15;text-shadow:0 2px 12px #000;letter-spacing:.05em}
+#title .logo small{display:block;font-size:.42em;letter-spacing:.5em;margin-top:8px}
+#title .mercy{font-size:clamp(64px,22vw,110px);color:var(--red);font-weight:900;text-shadow:0 0 18px #000,0 0 2px #000;letter-spacing:.05em}
+#title .menu{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;margin-bottom:4vh}
+#title .best{font-size:13px;opacity:.85;min-height:1.2em}
+
+/* バトル */
+#battle{padding-top:calc(env(safe-area-inset-top) + 10px)}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px}
+.hearts{font-size:22px;color:var(--red);letter-spacing:2px}
+.stage-name{font-size:13px;color:var(--gray);letter-spacing:.2em}
+.arena{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.oni-name{font-size:24px;font-weight:900;letter-spacing:.2em;margin-bottom:4px}
+.oni-phase{font-size:13px;color:var(--red);font-weight:900;min-height:1.2em}
+.oni-wrap{position:relative;width:min(56vw,230px);height:min(56vw,230px);display:flex;align-items:center;justify-content:center}
+.oni-wrap svg.blot{position:absolute;inset:-12%;width:124%;height:124%}
+.oni{position:relative;font-size:min(30vw,130px);filter:grayscale(1) contrast(1.6) brightness(.9);line-height:1;transition:transform .2s}
+.oni .acc{position:absolute;right:-18%;bottom:-6%;font-size:.42em}
+.oni.shake{animation:shake .35s}
+.oni.dead{animation:die .7s forwards}
+.oni.attack{animation:lunge .35s}
+@keyframes shake{20%{transform:translateX(-10px) rotate(-4deg)}40%{transform:translateX(10px) rotate(4deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes die{to{transform:scale(.3) rotate(25deg);opacity:0;filter:grayscale(1) blur(6px)}}
+@keyframes lunge{50%{transform:scale(1.35) translateY(20px)}}
+.bubble{margin-top:10px;background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:10px 14px;font-size:17px;font-weight:700;
+  max-width:100%;text-align:center;min-height:3.2em;display:flex;align-items:center;justify-content:center;position:relative}
+.bubble:before{content:"";position:absolute;top:-10px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:var(--ink);border-top:0}
+.log{min-height:1.5em;text-align:center;font-weight:900;font-size:16px;margin:8px 0 4px}
+.log.hit{color:var(--red)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.item{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px;padding:8px 2px 6px;font-size:13px;font-weight:900;
+  display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.item .e{font-size:26px;filter:grayscale(1) contrast(1.3)}
+.item:active{background:var(--ink);color:var(--paper)}
+.item:disabled{opacity:.4}
+.dango{margin-top:8px;width:100%;background:transparent;border:2px dashed var(--ink);color:var(--ink);font-size:15px;padding:8px;border-radius:4px}
+.dango:disabled{opacity:.35}
+
+/* 演出 */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:20}
+.slash{position:absolute;left:-10%;top:45%;width:120%;height:10px;background:var(--red);transform:rotate(-28deg) scaleX(0);transform-origin:left;
+  box-shadow:0 0 12px var(--red);animation:slash .35s forwards}
+@keyframes slash{60%{transform:rotate(-28deg) scaleX(1)}100%{transform:rotate(-28deg) scaleX(1);opacity:0}}
+.flash{position:absolute;inset:0;background:var(--red);opacity:.0;animation:flash .45s}
+@keyframes flash{20%{opacity:.55}100%{opacity:0}}
+.splat{position:absolute;border-radius:50%;background:var(--ink);animation:splat .9s forwards}
+@keyframes splat{0%{transform:scale(0)}30%{transform:scale(1)}100%{transform:scale(1);opacity:0}}
+.big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(54px,18vw,90px);font-weight:900;color:var(--red);
+  text-shadow:3px 3px 0 var(--ink);animation:big 1s forwards;letter-spacing:.1em}
+@keyframes big{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
+#app.quake{animation:shake .4s}
+
+/* リザルト・図鑑 */
+#result,#zukan{align-items:center;text-align:center;overflow-y:auto}
+.res-title{font-size:clamp(44px,14vw,64px);font-weight:900;margin-top:6vh;letter-spacing:.1em}
+.res-title.win{color:var(--red)}
+.rank{font-size:120px;font-weight:900;color:var(--red);line-height:1;margin:10px 0;text-shadow:4px 4px 0 var(--ink)}
+.stats{font-size:18px;font-weight:700;line-height:1.9;margin-bottom:16px}
+.res-msg{font-size:16px;margin-bottom:20px;min-height:1.4em}
+.col{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;margin-top:auto;margin-bottom:2vh}
+.z-head{font-size:30px;font-weight:900;letter-spacing:.3em;margin:10px 0 14px}
+.z-list{width:100%;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.z-card{display:flex;align-items:center;gap:12px;background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:10px;text-align:left}
+.z-card .e{font-size:44px;filter:grayscale(1) contrast(1.6);width:56px;text-align:center}
+.z-card.locked .e{filter:brightness(0)}
+.z-card .n{font-size:18px;font-weight:900}
+.z-card .w{font-size:14px;color:var(--red);font-weight:900}
+.z-card.locked .w,.z-card.locked .n{color:var(--gray)}
+.mode-tag{display:inline-block;background:var(--red);color:var(--paper);font-size:12px;padding:2px 8px;border-radius:2px;margin-left:6px;vertical-align:middle;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <section id="title" class="screen on">
+    <div class="logo">モモタロウ<br>ノー・マーシー<small>鬼退治・弱点当て</small></div>
+    <div class="mercy">無慈悲</div>
+    <div class="menu">
+      <div class="best" id="bestText"></div>
+      <button class="btn red" id="btnStart">出陣</button>
+      <button class="btn" id="btnMercy">無慈悲モード</button>
+      <button class="btn ghost" style="color:var(--paper);border-color:var(--paper)" id="btnZukan">鬼図鑑</button>
+    </div>
+  </section>
+
+  <!-- バトル -->
+  <section id="battle" class="screen">
+    <div class="hud">
+      <div class="hearts" id="hearts"></div>
+      <div class="stage-name" id="stageName"></div>
+      <div id="timer">0:00</div>
+    </div>
+    <div class="arena">
+      <div class="oni-name" id="oniName"></div>
+      <div class="oni-phase" id="oniPhase"></div>
+      <div class="oni-wrap">
+        <svg class="blot" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <filter id="inkf" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7"/>
+              <feDisplacementMap in="SourceGraphic" scale="30"/>
+              <feGaussianBlur stdDeviation="1.2"/>
+            </filter>
+            <radialGradient id="inkg"><stop offset="0" stop-color="#0e0e0e" stop-opacity=".55"/><stop offset=".7" stop-color="#0e0e0e" stop-opacity=".25"/><stop offset="1" stop-color="#0e0e0e" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="100" cy="105" r="80" fill="url(#inkg)" filter="url(#inkf)"/>
+        </svg>
+        <div class="oni" id="oni"><span id="oniEmoji"></span><span class="acc" id="oniAcc"></span></div>
+      </div>
+      <div class="bubble" id="bubble"></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="items" id="items"></div>
+    <button class="dango" id="btnDango"></button>
+  </section>
+
+  <!-- リザルト -->
+  <section id="result" class="screen">
+    <div class="res-title" id="resTitle"></div>
+    <div class="rank" id="resRank"></div>
+    <div class="stats" id="resStats"></div>
+    <div class="res-msg" id="resMsg"></div>
+    <div class="col">
+      <button class="btn red" id="btnRetry">もう一度</button>
+      <button class="btn ghost" id="btnToTitle">タイトルへ</button>
+    </div>
+  </section>
+
+  <!-- 図鑑 -->
+  <section id="zukan" class="screen">
+    <div class="z-head">鬼図鑑</div>
+    <div class="z-list" id="zList"></div>
+    <div class="col"><button class="btn" id="btnZBack">もどる</button></div>
+  </section>
+
+  <div id="fx"></div>
+</div>
+
+<script>
+// ===== データ =====
+const ITEMS = [
+  {id:'mame',  name:'炒り豆',       e:'🫘'},
+  {id:'iwashi',name:'柊鰯',         e:'🐟'},
+  {id:'sake',  name:'酒',           e:'🍶'},
+  {id:'phone', name:'スマホの通知', e:'📱'},
+  {id:'iine',  name:'いいね0の投稿',e:'👍'},
+  {id:'u',     name:'鵜',           e:'🐦'},
+  {id:'momo',  name:'桃',           e:'🍑'},
+  {id:'kasa',  name:'番傘',         e:'☂️'},
+  {id:'zori',  name:'草履',         e:'🩴'},
+];
+const ONI = [
+  {id:'aka', name:'赤鬼', e:'👹', acc:'',  weak:'mame',
+   intro:'ぐははは！ 桃太郎、ひねりつぶしてくれる！',
+   hint:'2月になると…なぜか寒気がする…'},
+  {id:'ao', name:'青鬼', e:'👹', acc:'🌿', weak:'iwashi',
+   intro:'赤鬼をやったのはお前か。許さん。',
+   hint:'玄関の…魚くさいトゲトゲが大嫌いだ…'},
+  {id:'yoi', name:'酔いどれ鬼', e:'👹', acc:'🥴', weak:'sake',
+   intro:'ひっく…おれは今、禁酒中なんだ…',
+   hint:'一滴でも飲んだら終わりだと医者に言われた…'},
+  {id:'yofu', name:'夜ふかし鬼', e:'👹', acc:'🌙', weak:'phone',
+   intro:'ふわぁ…三日寝てない…でも負けん…',
+   hint:'ピコンって音を聞くと気が散って仕方ない…'},
+  {id:'mie', name:'見栄っ張り鬼', e:'👹', acc:'✨', weak:'iine',
+   intro:'見よ、この映える金棒を！ 撮っていいぞ！',
+   hint:'誰にも見られないのが…一番こわい…'},
+  {id:'ura', name:'温羅', e:'👹', acc:'🔥', boss:true,
+   phases:[
+     {label:'第一形態', weak:'mame', intro:'吉備の国を治めるは、この温羅よ。', hint:'節分の夜だけは…外に出たくない…'},
+     {label:'第二形態', weak:'sake', intro:'ぐぬぅ…まだだ…まだ終わらん！', hint:'酒呑みの血筋ではない…一杯で倒れる体よ…'},
+     {label:'第三形態', weak:'u', e:'🐟', acc:'💦', intro:'鯉に化けて川へ逃げてくれるわ！', hint:'水の中なら…鳥にさえ見つからなければ…'},
+   ]},
+];
+const MISS_LINES = ['効かぬわ！','なんだそれは？','ふん、くすぐったい！','的外れよ！','それで勝つ気か？'];
+const DANGO_MAX = 2;
+
+// ===== 保存 =====
+const SAVE_KEY = 'momotaro-save-v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function save(d){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(d)); }catch(e){} }
+let SAVE = Object.assign({defeated:[], cleared:false, mercyCleared:false, best:null, bestMercy:null}, load());
+
+// ===== 状態 =====
+let G = null, timerId = null, busy = false;
+const $ = id => document.getElementById(id);
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id));
+}
+function fmt(ms){ const s=Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+function refreshTitle(){
+  const b = SAVE.best, bm = SAVE.bestMercy;
+  let t = '';
+  if(b) t += `最高記録 ${b.rank}（${fmt(b.time)}）`;
+  if(bm) t += `　無慈悲 ${bm.rank}（${fmt(bm.time)}）`;
+  $('bestText').textContent = t;
+  const m = $('btnMercy');
+  m.disabled = !SAVE.cleared;
+  m.textContent = SAVE.cleared ? '無慈悲モード' : '🔒 無慈悲（クリアで解放）';
+}
+
+// ===== ゲーム =====
+function start(mercy){
+  G = {mercy, maxHp: mercy?1:3, hp: mercy?1:3, stage:0, phase:0, misses:0, dango: mercy?0:DANGO_MAX,
+       t0: performance.now(), tried:new Set()};
+  show('battle');
+  clearInterval(timerId);
+  timerId = setInterval(()=>{ $('timer').textContent = fmt(performance.now()-G.t0); }, 250);
+  enterStage(true);
+}
+
+function current(){
+  const o = ONI[G.stage];
+  if(o.boss){ const p=o.phases[G.phase]; return {...o, ...p, e:p.e||o.e, acc:p.acc||o.acc}; }
+  return o;
+}
+
+function enterStage(first){
+  G.tried = new Set();
+  const o = current();
+  const oniEl = $('oni');
+  oniEl.className = 'oni';
+  $('oniEmoji').textContent = o.e;
+  $('oniAcc').textContent = o.acc || '';
+  $('oniName').textContent = o.name;
+  $('oniPhase').textContent = o.boss ? o.label : '';
+  $('stageName').textContent = o.boss ? 'ボス' : `其の${'一二三四五'[G.stage]}`;
+  $('log').textContent = ''; $('log').className='log';
+  renderHud(); renderItems();
+  say(o.intro);
+  busy = true;
+  setTimeout(()=>{ say(G.mercy ? '……' : o.hint); busy=false; }, 1300);
+  if(o.boss && G.phase===0) bigText('ボス');
+}
+
+function say(t){ $('bubble').textContent = t; }
+function renderHud(){
+  $('hearts').textContent = '♥'.repeat(G.hp) + '♡'.repeat(G.maxHp-G.hp);
+  const d = $('btnDango');
+  d.style.display = G.mercy ? 'none' : '';
+  d.textContent = `🍡 きびだんごを食べる（残り${G.dango}）`;
+  d.disabled = G.dango<=0 || G.hp>=G.maxHp;
+}
+function renderItems(){
+  const box = $('items'); box.innerHTML='';
+  ITEMS.forEach(it=>{
+    const b=document.createElement('button');
+    b.className='item'; b.innerHTML=`<span class="e">${it.e}</span>${it.name}`;
+    b.disabled = G.tried.has(it.id);
+    b.onclick=()=>throwItem(it);
+    box.appendChild(b);
+  });
+}
+
+function throwItem(it){
+  if(busy) return;
+  const o = current();
+  if(it.id === o.weak) hit(o, it); else miss(o, it);
+}
+
+function hit(o, it){
+  busy = true;
+  $('log').textContent = `${it.name}が急所に入った！`; $('log').className='log hit';
+  slash(); splats(10);
+  $('oni').classList.add('dead');
+  say('ぐ、ぐわああぁっ！');
+  if(!SAVE.defeated.includes(o.id)){ SAVE.defeated.push(o.id); save(SAVE); }
+  setTimeout(()=>{
+    if(o.boss && G.phase < o.phases.length-1){ G.phase++; enterStage(); return; }
+    G.stage++; G.phase=0;
+    if(G.stage >= ONI.length){ finish(true); return; }
+    bigText('討伐'); setTimeout(()=>enterStage(), 900);
+  }, 1100);
+}
+
+function miss(o, it){
+  busy = true;
+  G.misses++; G.tried.add(it.id); renderItems();
+  $('oni').classList.remove('attack'); void $('oni').offsetWidth; $('oni').classList.add('attack');
+  say(MISS_LINES[Math.floor(Math.random()*MISS_LINES.length)]);
+  $('log').textContent = `${it.name}は効かない！ 鬼の反撃！`; $('log').className='log';
+  setTimeout(()=>{
+    G.hp--; renderHud(); flash(); quake();
+    if(G.hp<=0){ setTimeout(()=>finish(false), 700); return; }
+    setTimeout(()=>{ say(G.mercy ? '……' : o.hint); busy=false; }, 700);
+  }, 300);
+}
+
+function eatDango(){
+  if(busy || G.dango<=0 || G.hp>=G.maxHp) return;
+  G.dango--; G.hp++; renderHud();
+  $('log').textContent = 'きびだんごを食べた。体力が戻った！'; $('log').className='log';
+  say('うっ…その団子のにおい…嫌いだ…');
+}
+
+function rankOf(time, misses){
+  if(misses===0 && time<90000) return 'S';
+  if(misses<=1) return 'A';
+  if(misses<=3) return 'B';
+  return 'C';
+}
+
+function finish(win){
+  clearInterval(timerId);
+  const time = performance.now()-G.t0;
+  $('resTitle').textContent = win ? '鬼退治' : '無念';
+  $('resTitle').className = 'res-title' + (win?' win':'');
+  if(win){
+    const r = rankOf(time, G.misses);
+    $('resRank').textContent = r;
+    $('resStats').innerHTML = `時間 ${fmt(time)}<br>外した回数 ${G.misses}`;
+    const key = G.mercy?'bestMercy':'best';
+    const prev = SAVE[key]; const order='SABC';
+    const better = !prev || order.indexOf(r)<order.indexOf(prev.rank) || (r===prev.rank && time<prev.time);
+    if(better) SAVE[key] = {rank:r, time};
+    const firstClear = !SAVE.cleared && !G.mercy;
+    if(G.mercy) SAVE.mercyCleared = true; else SAVE.cleared = true;
+    save(SAVE);
+    $('resMsg').textContent = firstClear ? '無慈悲モードが解放された。' : (better ? '最高記録を更新！' : '');
+  }else{
+    $('resRank').textContent = '';
+    const o = current();
+    $('resStats').innerHTML = `${o.name}に敗れた<br>時間 ${fmt(time)}`;
+    $('resMsg').textContent = '鬼の弱点を見極めよ。';
+  }
+  show('result');
+}
+
+function openZukan(){
+  const box = $('zList'); box.innerHTML='';
+  ONI.forEach(o=>{
+    const got = SAVE.defeated.includes(o.id);
+    const weak = o.boss ? o.phases.map(p=>ITEMS.find(i=>i.id===p.weak).name).join(' → ') : ITEMS.find(i=>i.id===o.weak).name;
+    const d=document.createElement('div');
+    d.className='z-card'+(got?'':' locked');
+    d.innerHTML = `<div class="e">${o.e}</div><div><div class="n">${got?o.name:'？？？'}${o.boss?'<span class="mode-tag">ボス</span>':''}</div>
+      <div class="w">弱点：${got?weak:'■■■'}</div></div>`;
+    box.appendChild(d);
+  });
+  show('zukan');
+}
+
+// ===== 演出 =====
+function fx(el, ms){ $('fx').appendChild(el); setTimeout(()=>el.remove(), ms); }
+function slash(){ const s=document.createElement('div'); s.className='slash'; fx(s,500); }
+function flash(){ const f=document.createElement('div'); f.className='flash'; fx(f,500); }
+function quake(){ const a=$('app'); a.classList.remove('quake'); void a.offsetWidth; a.classList.add('quake'); }
+function splats(n){
+  const r = $('oni').getBoundingClientRect(), a=$('app').getBoundingClientRect();
+  const cx = r.left-a.left+r.width/2, cy = r.top-a.top+r.height/2;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div'); s.className='splat';
+    const size = 6+Math.random()*26, ang=Math.random()*Math.PI*2, dist=30+Math.random()*120;
+    Object.assign(s.style,{width:size+'px',height:size+'px',left:(cx+Math.cos(ang)*dist-size/2)+'px',top:(cy+Math.sin(ang)*dist-size/2)+'px',
+      background: Math.random()<.3 ? 'var(--red)' : 'var(--ink)', animationDelay:(Math.random()*.1)+'s'});
+    fx(s,1100);
+  }
+}
+function bigText(t){ const b=document.createElement('div'); b.className='big'; b.textContent=t; fx(b,1000); }
+
+// ===== ボタン =====
+$('btnStart').onclick = ()=>start(false);
+$('btnMercy').onclick = ()=>{ if(SAVE.cleared) start(true); };
+$('btnZukan').onclick = openZukan;
+$('btnZBack').onclick = ()=>{ refreshTitle(); show('title'); };
+$('btnRetry').onclick = ()=>start(G.mercy);
+$('btnToTitle').onclick = ()=>{ refreshTitle(); show('title'); };
+$('btnDango').onclick = eatDango;
+refreshTitle();
+
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
