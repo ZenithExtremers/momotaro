@@ -1,4 +1,4 @@
-const CACHE = 'momotaro-v1';
+const CACHE = 'momotaro-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-192.png', './icon-512.png', './title.jpg'];
 
 self.addEventListener('install', e => {

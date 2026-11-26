@@ -62,10 +62,10 @@ button{font-family:var(--mincho);font-weight:900;border:none;cursor:pointer}
 .bubble:before{content:"";position:absolute;top:-10px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:var(--ink);border-top:0}
 .log{min-height:1.5em;text-align:center;font-weight:900;font-size:16px;margin:8px 0 4px}
 .log.hit{color:var(--red)}
-.items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.item{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px;padding:8px 2px 6px;font-size:13px;font-weight:900;
+.items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.item{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px;padding:6px 1px 5px;font-size:11px;font-weight:900;
   display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
-.item .e{font-size:26px;filter:grayscale(1) contrast(1.3)}
+.item .e{font-size:22px;filter:grayscale(1) contrast(1.3)}
 .item:active{background:var(--ink);color:var(--paper)}
 .item:disabled{opacity:.4}
 .dango{margin-top:8px;width:100%;background:transparent;border:2px dashed var(--ink);color:var(--ink);font-size:15px;padding:8px;border-radius:4px}
@@ -176,46 +176,82 @@ button{font-family:var(--mincho);font-weight:900;border:none;cursor:pointer}
 // ===== データ =====
 const ITEMS = [
   {id:'mame',  name:'炒り豆',       e:'🫘'},
+  {id:'namamame',name:'生豆',       e:'🫛'},
   {id:'iwashi',name:'柊鰯',         e:'🐟'},
+  {id:'tai',   name:'焼き鯛',       e:'🐠'},
   {id:'sake',  name:'酒',           e:'🍶'},
-  {id:'phone', name:'スマホの通知', e:'📱'},
-  {id:'iine',  name:'いいね0の投稿',e:'👍'},
-  {id:'u',     name:'鵜',           e:'🐦'},
+  {id:'amazake',name:'甘酒',        e:'🥛'},
   {id:'momo',  name:'桃',           e:'🍑'},
+  {id:'kaki',  name:'柿',           e:'🍊'},
+  {id:'u',     name:'鵜',           e:'🐦'},
+  {id:'taka',  name:'鷹',           e:'🦅'},
+  {id:'phone', name:'スマホの通知', e:'📱'},
+  {id:'clock', name:'目覚まし時計', e:'⏰'},
+  {id:'iine',  name:'いいね0の投稿',e:'👍'},
+  {id:'kagami',name:'鏡',           e:'🪞'},
+  {id:'taiko', name:'太鼓',         e:'🥁'},
   {id:'kasa',  name:'番傘',         e:'☂️'},
-  {id:'zori',  name:'草履',         e:'🩴'},
 ];
+// 弱点は遊ぶたびに候補から1つ抽選。ヒントはなぞなぞ風
 const ONI = [
-  {id:'aka', name:'赤鬼', e:'👹', acc:'',  weak:'mame',
+  {id:'aka', name:'赤鬼', e:'👹', acc:'',
    intro:'ぐははは！ 桃太郎、ひねりつぶしてくれる！',
-   hint:'2月になると…なぜか寒気がする…'},
-  {id:'ao', name:'青鬼', e:'👹', acc:'🌿', weak:'iwashi',
+   weaks:[
+     {w:'mame', hint:'芽の出ぬ粒が、歳の数だけ襲ってくる夢を見る…'},
+     {w:'momo', hint:'黄泉の坂で、神が投げつけた果実の話だけは聞きたくない…'},
+     {w:'taiko',hint:'雷さまの背中にある、あの輪っかの音が…腹に響く…'},
+   ]},
+  {id:'ao', name:'青鬼', e:'👹', acc:'🌿',
    intro:'赤鬼をやったのはお前か。許さん。',
-   hint:'玄関の…魚くさいトゲトゲが大嫌いだ…'},
-  {id:'yoi', name:'酔いどれ鬼', e:'👹', acc:'🥴', weak:'sake',
+   weaks:[
+     {w:'iwashi',hint:'刺す葉と、焼いた頭のにおい。門口のあの組み合わせは反則だ…'},
+     {w:'kagami',hint:'この世で一番おそろしいのは…己の顔よ…'},
+     {w:'mame',  hint:'火を通され、もう二度と土に還れぬ粒…あれが怖い…'},
+   ]},
+  {id:'yoi', name:'酔いどれ鬼', e:'👹', acc:'🥴',
    intro:'ひっく…おれは今、禁酒中なんだ…',
-   hint:'一滴でも飲んだら終わりだと医者に言われた…'},
-  {id:'yofu', name:'夜ふかし鬼', e:'👹', acc:'🌙', weak:'phone',
+   weaks:[
+     {w:'sake', hint:'米と麹から生まれ、なのに子どもは口にできぬもの…あれだけは…'},
+     {w:'taiko',hint:'ゆうべの酒が残っとる…皮を張った胴を打つ音だけは勘弁…'},
+     {w:'clock',hint:'まだ寝ていたいのに…決まった刻に必ず叫ぶ丸いやつ…'},
+   ]},
+  {id:'yofu', name:'夜ふかし鬼', e:'👹', acc:'🌙',
    intro:'ふわぁ…三日寝てない…でも負けん…',
-   hint:'ピコンって音を聞くと気が散って仕方ない…'},
-  {id:'mie', name:'見栄っ張り鬼', e:'👹', acc:'✨', weak:'iine',
+   weaks:[
+     {w:'phone',hint:'夜中に震えて光る小さな板…見ずにはいられん…'},
+     {w:'clock',hint:'ようやく眠れたと思ったら…針が重なる時に鳴るやつ…'},
+     {w:'kagami',hint:'三日寝てない目の下…映されたら心が折れる…'},
+   ]},
+  {id:'mie', name:'見栄っ張り鬼', e:'👹', acc:'✨',
    intro:'見よ、この映える金棒を！ 撮っていいぞ！',
-   hint:'誰にも見られないのが…一番こわい…'},
+   weaks:[
+     {w:'iine', hint:'誰の親指も立たない…それが一番の地獄よ…'},
+     {w:'kagami',hint:'化粧を落とした素顔を…そのまま返してくるやつ…'},
+     {w:'phone', hint:'「既読」がつかぬまま夜が明ける…あの板が憎い…'},
+   ]},
   {id:'ura', name:'温羅', e:'👹', acc:'🔥', boss:true,
    phases:[
-     {label:'第一形態', weak:'mame', intro:'吉備の国を治めるは、この温羅よ。', hint:'節分の夜だけは…外に出たくない…'},
-     {label:'第二形態', weak:'sake', intro:'ぐぬぅ…まだだ…まだ終わらん！', hint:'酒呑みの血筋ではない…一杯で倒れる体よ…'},
-     {label:'第三形態', weak:'u', e:'🐟', acc:'💦', intro:'鯉に化けて川へ逃げてくれるわ！', hint:'水の中なら…鳥にさえ見つからなければ…'},
+     {label:'第一形態', intro:'吉備の国を治めるは、この温羅よ。', weaks:[
+       {w:'mame', hint:'年の替わり目の晩、家々から投げつけられる焼けた粒…'},
+       {w:'momo', hint:'川上から流れてきた、お前のゆりかご…あれが忌々しい…'},
+     ]},
+     {label:'第二形態', intro:'ぐぬぅ…まだだ…まだ終わらん！', weaks:[
+       {w:'sake',  hint:'百薬の長と人は呼ぶ…わしにとっては毒よ…'},
+       {w:'iwashi',hint:'節分の門に飾られる、葉と頭の二つ組…'},
+     ]},
+     {label:'第三形態', e:'🐟', acc:'💦', intro:'鯉に化けて川へ逃げてくれるわ！', weaks:[
+       {w:'u', hint:'首に縄をかけられ、川で魚を吐かされる黒い鳥…あれさえいなければ…'},
+     ]},
    ]},
 ];
 const MISS_LINES = ['効かぬわ！','なんだそれは？','ふん、くすぐったい！','的外れよ！','それで勝つ気か？'];
 const DANGO_MAX = 2;
 
 // ===== 保存 =====
-const SAVE_KEY = 'momotaro-save-v1';
+const SAVE_KEY = 'momotaro-save-v2';
 function load(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
 function save(d){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(d)); }catch(e){} }
-let SAVE = Object.assign({defeated:[], cleared:false, mercyCleared:false, best:null, bestMercy:null}, load());
+let SAVE = Object.assign({found:{}, defeated:[], cleared:false, mercyCleared:false, best:null, bestMercy:null}, load());
 
 // ===== 状態 =====
 let G = null, timerId = null, busy = false;
@@ -240,21 +276,31 @@ function refreshTitle(){
 // ===== ゲーム =====
 function start(mercy){
   G = {mercy, maxHp: mercy?1:3, hp: mercy?1:3, stage:0, phase:0, misses:0, dango: mercy?0:DANGO_MAX,
-       t0: performance.now(), tried:new Set()};
+       t0: performance.now(), tried:new Set(), picks:drawPicks()};
   show('battle');
   clearInterval(timerId);
   timerId = setInterval(()=>{ $('timer').textContent = fmt(performance.now()-G.t0); }, 250);
   enterStage(true);
 }
 
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+function drawPicks(){
+  const p={};
+  ONI.forEach(o=>{ if(o.boss) o.phases.forEach((ph,i)=>p[o.id+i]=rnd(ph.weaks)); else p[o.id]=rnd(o.weaks); });
+  return p;
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function current(){
   const o = ONI[G.stage];
-  if(o.boss){ const p=o.phases[G.phase]; return {...o, ...p, e:p.e||o.e, acc:p.acc||o.acc}; }
-  return o;
+  const key = o.boss ? o.id+G.phase : o.id;
+  const pick = G.picks[key];
+  if(o.boss){ const p=o.phases[G.phase]; return {...o, ...p, e:p.e||o.e, acc:p.acc||o.acc, weak:pick.w, hint:pick.hint}; }
+  return {...o, weak:pick.w, hint:pick.hint};
 }
 
 function enterStage(first){
   G.tried = new Set();
+  G.order = shuffle(ITEMS);
   const o = current();
   const oniEl = $('oni');
   oniEl.className = 'oni';
@@ -281,7 +327,7 @@ function renderHud(){
 }
 function renderItems(){
   const box = $('items'); box.innerHTML='';
-  ITEMS.forEach(it=>{
+  G.order.forEach(it=>{
     const b=document.createElement('button');
     b.className='item'; b.innerHTML=`<span class="e">${it.e}</span>${it.name}`;
     b.disabled = G.tried.has(it.id);
@@ -302,7 +348,10 @@ function hit(o, it){
   slash(); splats(10);
   $('oni').classList.add('dead');
   say('ぐ、ぐわああぁっ！');
-  if(!SAVE.defeated.includes(o.id)){ SAVE.defeated.push(o.id); save(SAVE); }
+  if(!SAVE.defeated.includes(o.id)) SAVE.defeated.push(o.id);
+  const fk = o.boss ? o.id+G.phase : o.id;
+  SAVE.found[fk] = Array.from(new Set([...(SAVE.found[fk]||[]), it.id]));
+  save(SAVE);
   setTimeout(()=>{
     if(o.boss && G.phase < o.phases.length-1){ G.phase++; enterStage(); return; }
     G.stage++; G.phase=0;
@@ -368,7 +417,10 @@ function openZukan(){
   const box = $('zList'); box.innerHTML='';
   ONI.forEach(o=>{
     const got = SAVE.defeated.includes(o.id);
-    const weak = o.boss ? o.phases.map(p=>ITEMS.find(i=>i.id===p.weak).name).join(' → ') : ITEMS.find(i=>i.id===o.weak).name;
+    const nm = k => { const f=SAVE.found[k]||[]; return f.length ? f.map(id=>ITEMS.find(i=>i.id===id).name).join('・') : '？'; };
+    const total = k => o.boss ? o.phases[+k.slice(o.id.length)].weaks.length : o.weaks.length;
+    const cnt = k => `（${(SAVE.found[k]||[]).length}/${total(k)}）`;
+    const weak = o.boss ? o.phases.map((p,i)=>nm(o.id+i)).join(' → ') : nm(o.id)+cnt(o.id);
     const d=document.createElement('div');
     d.className='z-card'+(got?'':' locked');
     d.innerHTML = `<div class="e">${o.e}</div><div><div class="n">${got?o.name:'？？？'}${o.boss?'<span class="mode-tag">ボス</span>':''}</div>
