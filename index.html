@@ -247,10 +247,13 @@ const ONI = [
 const MISS_LINES = ['効かぬわ！','なんだそれは？','ふん、くすぐったい！','的外れよ！','それで勝つ気か？'];
 const DANGO_MAX = 2;
 
+// ゼニス共和国（国家運営ゲーム）の「外務省」として呼ばれたとき：1回だけ出陣。ふだんのセーブには触らない
+const REP = parent !== window && /[?&]republic=1/.test(location.search), tell = o => parent.postMessage(Object.assign({ game:'momotaro' }, o), '*');
+let repSent = false, repHits = 0;
 // ===== 保存 =====
 const SAVE_KEY = 'momotaro-save-v2';
 function load(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
-function save(d){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(d)); }catch(e){} }
+function save(d){ if(REP) return; try{ localStorage.setItem(SAVE_KEY, JSON.stringify(d)); }catch(e){} }
 let SAVE = Object.assign({found:{}, defeated:[], cleared:false, mercyCleared:false, best:null, bestMercy:null}, load());
 
 // ===== 状態 =====
@@ -344,6 +347,7 @@ function throwItem(it){
 
 function hit(o, it){
   busy = true;
+  repHits++;
   $('log').textContent = `${it.name}が急所に入った！`; $('log').className='log hit';
   slash(); splats(10);
   $('oni').classList.add('dead');
@@ -389,6 +393,14 @@ function rankOf(time, misses){
 
 function finish(win){
   clearInterval(timerId);
+  if(REP){
+    const time = performance.now()-G.t0, sc = repHits*10 + (win ? Math.max(0, 40 - G.misses*5) : 0);
+    if(!repSent){ repSent = true; tell({ type:'zenith-result', score: sc, text: win ? `鬼をすべて説き伏せた・外した回数${G.misses}` : `${current().name}との交渉が決裂（${repHits}回成功）` }); }
+    $('resTitle').textContent = win ? '交渉成立' : '交渉決裂'; $('resTitle').className = 'res-title' + (win?' win':'');
+    $('resRank').textContent = sc + '点'; $('resStats').innerHTML = `時間 ${fmt(time)}<br>外した回数 ${G.misses}`; $('resMsg').textContent = '結果を外務大臣に報告します。';
+    $('btnRetry').style.display = 'none'; $('btnToTitle').textContent = '国へ報告する'; $('btnToTitle').onclick = () => tell({ type:'zenith-close' });
+    show('result'); return;
+  }
   const time = performance.now()-G.t0;
   $('resTitle').textContent = win ? '鬼退治' : '無念';
   $('resTitle').className = 'res-title' + (win?' win':'');
@@ -457,13 +469,18 @@ $('btnRetry').onclick = ()=>start(G.mercy);
 $('btnToTitle').onclick = ()=>{ refreshTitle(); show('title'); };
 $('btnDango').onclick = eatDango;
 refreshTitle();
-
-if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(()=>{})); }
+if(REP){
+  document.querySelector('#title .logo').innerHTML = '外務省<br>鬼ヶ島交渉<small>弱点を突いて、話を聞かせる</small>';
+  $('btnMercy').style.display = 'none'; $('btnZukan').style.display = 'none';
+  $('bestText').textContent = '鬼の使節団が来た。セリフのなぞなぞから弱点を見抜き、持ち物をぶつけて黙らせる。外すと反撃される';
+  $('btnStart').textContent = '交渉の席につく'; tell({ type:'zenith-ready' });
+}
+if(!REP && 'serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(()=>{})); }
 </script>
 <script>
 /* 更新を確実に届ける：開くたび・戻るたびに新しい版を確かめ、入れ替わったら一度だけ読み込み直す */
 (function () {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator) || (parent !== window && /[?&]republic=1/.test(location.search))) return;
   var had = !!navigator.serviceWorker.controller, done = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !done) { done = true; location.reload(); } });
   function check() { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }); }
